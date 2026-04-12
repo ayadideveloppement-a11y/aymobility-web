@@ -6,13 +6,13 @@ export const siteConfig = {
   phone: "+33758704218",
   phoneDisplay: "+33 7 58 70 42 18",
   whatsapp: "33758704218",
-  email: "contact@aymobility.fr",
+  email: "ayadideveloppement@gmail.com",
   emailNotification: "ayadideveloppement@gmail.com", // destinataire interne des formulaires
 
   // Géographie
   zone: "France",
   basedIn: "Lyon",
-  zoneLabel: "Basée à Lyon, disponible sur toute la France",
+  zoneLabel: "la France",
 
   // Certification
   certification: "Installateur certifié IRVE",

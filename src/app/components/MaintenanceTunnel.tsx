@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import React from 'react';
+import { useEmailForm } from '../../hooks/useEmailForm';
+import { FormSuccess } from './forms/FormSuccess';
+import { FormError } from './forms/FormError';
 
 // ─── Palette ─────────────────────────────────────────────────────────────────
 const G      = '#1B5E38';
@@ -249,7 +252,7 @@ export function MaintenanceTunnel({ initialFormule }: MaintenanceTunnelProps) {
   const [radioErr, setRadioErr] = useState('');
   const [contact, setContact]   = useState<ContactData>(EMPTY_CONTACT);
   const [contactErr, setContactErr] = useState<Partial<ContactData>>({});
-  const [status, setStatus]     = useState<'idle' | 'loading' | 'success'>('idle');
+  const { status, numeroDemande, sendEmails, reset } = useEmailForm();
 
   // Formule affichée (depuis prop)
   const formuleName = initialFormule
@@ -298,71 +301,32 @@ export function MaintenanceTunnel({ initialFormule }: MaintenanceTunnelProps) {
 
   const handleSubmit = async () => {
     if (!validateContact()) return;
-    setStatus('loading');
 
-    const lines = [
-      formuleName        ? `Formule : ${formuleName}`               : '',
-      answers[1]         ? `Type de site : ${answers[1]}`           : '',
-      answers[2]         ? `Nombre de bornes : ${answers[2]}`       : '',
-      answers[3]         ? `Marque bornes : ${answers[3]}`          : '',
-      answers[4]         ? `Type de contrat : ${answers[4]}`        : '',
-      answers[5]         ? `Urgence : ${answers[5]}`                : '',
-      contact.codePostal ? `Code postal : ${contact.codePostal}`    : '',
-    ].filter(Boolean);
-
-    const payload = {
-      name:    contact.nom,
-      email:   contact.email,
-      phone:   contact.telephone,
-      message: lines.join('\n'),
-    };
-
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      console.log('[MaintenanceTunnel] soumis :', payload);
-    }
-    setStatus('success');
+    await sendEmails({
+      type_demande:     'Maintenance IRVE',
+      client_nom:       contact.nom,
+      client_email:     contact.email,
+      client_telephone: contact.telephone,
+      code_postal:      contact.codePostal,
+      details: [
+        answers[1] ? `Type de site : ${answers[1]}`   : '',
+        answers[2] ? `Nb bornes : ${answers[2]}`      : '',
+        answers[3] ? `Marque : ${answers[3]}`         : '',
+        answers[4] ? `Contrat : ${answers[4]}`        : '',
+        answers[5] ? `Urgence : ${answers[5]}`        : '',
+      ].filter(Boolean).join(' | '),
+      forfait: formuleName ?? 'Non applicable',
+    });
   };
 
   // ── Confirmation ──────────────────────────────────────────────────────────
   if (status === 'success') {
-    return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4 }}
-        style={{
-          background: WHITE, border: `1.5px solid ${BORDER}`, borderRadius: 16,
-          padding: 'clamp(32px, 6vw, 52px)', textAlign: 'center',
-          boxShadow: '0 2px 12px rgba(27,94,56,0.07)',
-        }}
-      >
-        <div style={{
-          width: 60, height: 60, background: G, borderRadius: '50%',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px',
-        }}>
-          <svg width="26" height="26" fill="none" stroke="#fff" strokeWidth="2.5" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h3 style={{
-          fontFamily: 'Bricolage Grotesque, sans-serif',
-          fontSize: 'clamp(1.25rem, 3vw, 1.55rem)',
-          fontWeight: 900, color: TEXT, marginBottom: 10,
-        }}>
-          Merci pour votre demande.
-        </h3>
-        <p style={{ color: '#6B7C74', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>
-          Un technicien AYMOBILITY vous rappelle sous 24h pour étudier votre contrat maintenance.
-        </p>
-      </motion.div>
-    );
+    return <FormSuccess numeroDemande={numeroDemande} onReset={reset} />;
+  }
+
+  // ── Erreur ────────────────────────────────────────────────────────────────
+  if (status === 'error') {
+    return <FormError onRetry={reset} />;
   }
 
   // ── Tunnel ────────────────────────────────────────────────────────────────

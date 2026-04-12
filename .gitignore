@@ -5,3 +5,8 @@ dist
 .env.*.local
 
 .vercel
+
+# Audit & outils locaux
+generate_audit.py
+outputs/
+public/.DS_Store

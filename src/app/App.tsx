@@ -100,7 +100,7 @@ function Layout() {
       <main
         id="main-content"
         role="main"
-        style={isHome ? {} : { paddingTop: 90 }}
+        style={isHome ? {} : { paddingTop: 64 }}
       >
         {!isHome && <ReassuranceBar />}
         <Suspense fallback={<PageLoader />}>

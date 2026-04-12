@@ -1,209 +1,193 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Menu, X, Phone } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import React from 'react';
 import { siteConfig } from '../../config/site.config';
 
-const navLinks = [
-  { label: 'Accueil',           path: '/',             exact: true },
-  { label: 'Installation IRVE', path: '/installation', exact: false },
-  { label: 'Maintenance',       path: '/maintenance',  exact: false },
-  { label: 'Contact',           path: '/contact',      exact: false },
+const NAV_LINKS = [
+  { label: 'Accueil',           href: '/' },
+  { label: 'Installation IRVE', href: '/installation' },
+  { label: 'Maintenance',       href: '/maintenance' },
+  { label: 'À propos',          href: '/about' },
+  { label: 'Contact',           href: '/contact' },
 ];
 
-const EASE = 'cubic-bezier(0.4,0,0.2,1)';
-const TRANSITION = `all 0.35s ${EASE}`;
-
 export function Navigation() {
+  const [isOpen, setIsOpen]     = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const location = useLocation();
-  const isHome = location.pathname === '/';
+  const menuRef                 = useRef<HTMLElement>(null);
+  const location                = useLocation();
 
+  // Ferme le menu au changement de route
+  useEffect(() => { setIsOpen(false); }, [location.pathname]);
+
+  // Effet scroll
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 60);
-    fn();
-    window.addEventListener('scroll', fn, { passive: true });
-    return () => window.removeEventListener('scroll', fn);
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // ScrollReset in App.tsx scrolls to top on route change — mirror that here
-  useEffect(() => { setScrolled(false); }, [location.pathname]);
-
-  // ── Three visual states ──────────────────────────────────────────
-  const isPill     = scrolled;                   // green pill — any page, scrolled
-  const isTopHome  = !scrolled && isHome;        // transparent, white text
-  const isTopInner = !scrolled && !isHome;       // white opaque, dark text
-
-  const isActive = (path: string, exact: boolean) =>
-    exact ? location.pathname === path : location.pathname === path;
-
-  // ── Wrapper nav styles ───────────────────────────────────────────
-  // Always fixed full-width. For transparent states, pointer-events:none
-  // lets clicks pass through to content behind it.
-  // For white opaque state, pointer-events:auto to capture clicks.
-  const wrapperStyle: React.CSSProperties = {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 9999,
-    background: isTopInner ? '#ffffff' : 'transparent',
-    borderBottom: isTopInner ? '1px solid #E2E8E4' : '1px solid transparent',
-    pointerEvents: isTopInner ? 'auto' : 'none',
-    transition: TRANSITION,
-  };
-
-  // ── Inner div styles ─────────────────────────────────────────────
-  // Morphs between full-width (top states) and centered pill (scrolled)
-  const innerStyle: React.CSSProperties = {
-    pointerEvents: 'auto',
-    display: 'flex',
-    alignItems: 'center',
-    gap: isPill ? 4 : 8,
-    width: isPill ? 'calc(100% - 48px)' : '100%',
-    maxWidth: isPill ? 820 : 1200,
-    margin: isPill ? '16px auto 0' : '0 auto',
-    padding: isPill ? '7px 7px 7px 16px' : `22px clamp(16px, 5vw, 40px)`,
-    background: isPill ? '#1B5E38' : 'transparent',
-    borderRadius: isPill ? 100 : 0,
-    boxShadow: isPill ? '0 8px 32px rgba(27,94,56,0.3)' : 'none',
-    transition: TRANSITION,
-  };
-
-  // ── Logo img styles ──────────────────────────────────────────────
-  const logoStyle: React.CSSProperties = {
-    height: isPill ? 28 : 38,
-    width: isPill ? 36 : 'auto',
-    objectFit: 'contain',
-    display: 'block',
-    padding: isPill ? 5 : 0,
-    background: isPill ? '#ffffff' : 'transparent',
-    borderRadius: isPill ? '50%' : 0,
-    transition: TRANSITION,
-  };
-
-  // ── Link style per item ──────────────────────────────────────────
-  const getLinkStyle = (path: string, exact: boolean): React.CSSProperties => {
-    const active = isActive(path, exact);
-    let color: string;
-    let background: string;
-
-    if (isTopInner) {
-      color      = active ? '#1B5E38' : '#1A1A1A';
-      background = active ? '#E8F5EE' : 'transparent';
-    } else {
-      // isTopHome or isPill — white palette
-      color      = active ? '#FFFFFF' : 'rgba(255,255,255,0.88)';
-      background = active ? 'rgba(255,255,255,0.20)' : 'transparent';
-    }
-
-    return {
-      fontSize: isPill ? 13 : 14,
-      fontWeight: 500,
-      textDecoration: 'none',
-      padding: isPill ? '7px 11px' : '7px 13px',
-      borderRadius: 100,
-      whiteSpace: 'nowrap',
-      color,
-      background,
-      transition: 'background 0.2s, color 0.2s',
+  // Ferme le menu au clic extérieur
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
     };
-  };
+    if (isOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
 
-  // ── CTA styles ───────────────────────────────────────────────────
-  const ctaStyle: React.CSSProperties = {
-    flexShrink: 0,
-    fontSize: 13,
-    fontWeight: 700,
-    textDecoration: 'none',
-    padding: '9px 18px',
-    borderRadius: 100,
-    whiteSpace: 'nowrap',
-    transition: TRANSITION,
-    ...(isPill
-      ? { color: '#1B5E38', background: '#FFFFFF', border: 'none' }
-      : isTopInner
-      ? { color: '#1B5E38', background: 'transparent', border: '1.5px solid #1B5E38' }
-      : { color: '#FFFFFF',  background: 'transparent', border: '1.5px solid rgba(255,255,255,0.75)' }
-    ),
-  };
+  // Bloque le scroll body quand le menu mobile est ouvert
+  useEffect(() => {
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
+
+  const isActive = (href: string) =>
+    href === '/' ? location.pathname === '/' : location.pathname === href;
 
   return (
     <>
-      {/* Skip link */}
+      {/* Skip link accessibilité */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:bg-[#1B5E38] focus:text-white focus:px-4 focus:py-2 focus:rounded-md focus:outline-none focus:ring-2 focus:ring-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:bg-[#1A5C2A] focus:text-white focus:px-4 focus:py-2 focus:rounded-md focus:outline-none focus:ring-2 focus:ring-white"
       >
         Aller au contenu principal
       </a>
 
-      <nav aria-label="Navigation principale" style={wrapperStyle}>
-        <div style={innerStyle}>
+      <header
+        ref={menuRef}
+        aria-label="Navigation principale"
+        className={`fixed top-0 left-0 right-0 z-[9999] transition-all duration-300 ${
+          scrolled
+            ? 'h-14 shadow-md bg-white/95 backdrop-blur-sm'
+            : 'h-16 bg-white border-b border-gray-100'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between h-full">
 
-          {/* Logo */}
-          <Link
-            to="/"
-            aria-label="AYMOBILITY — Accueil"
-            style={{ flexShrink: 0, display: 'flex', alignItems: 'center', textDecoration: 'none' }}
-          >
-            <img src="/logo.png" alt="AYMOBILITY" draggable={false} style={logoStyle} />
-          </Link>
+            {/* LOGO */}
+            <Link
+              to="/"
+              aria-label="AYMOBILITY — Accueil"
+              className="flex-shrink-0"
+              onClick={() => setIsOpen(false)}
+            >
+              <img
+                src="/logo.png"
+                alt="AYMOBILITY"
+                draggable={false}
+                className={`w-auto transition-all duration-300 ${
+                  scrolled ? 'h-8 md:h-10' : 'h-10 md:h-12'
+                }`}
+              />
+            </Link>
 
-          {/* Links — hidden on mobile */}
-          <div
-            className="hidden md:flex"
-            style={{ alignItems: 'center', gap: 2, flex: 1, padding: '0 8px' }}
-          >
-            {navLinks.map(({ label, path, exact }) => {
-              const active = isActive(path, exact);
-              return (
+            {/* LIENS DESKTOP */}
+            <nav className="hidden md:flex items-center gap-1" aria-label="Liens principaux">
+              {NAV_LINKS.map(({ label, href }) => (
                 <Link
-                  key={path}
-                  to={path}
-                  style={getLinkStyle(path, exact)}
-                  onMouseEnter={e => {
-                    if (!active) {
-                      const el = e.currentTarget as HTMLAnchorElement;
-                      el.style.background = isTopInner ? '#E8F5EE' : 'rgba(255,255,255,0.15)';
-                      el.style.color      = isTopInner ? '#1B5E38' : '#FFFFFF';
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (!active) {
-                      const el = e.currentTarget as HTMLAnchorElement;
-                      el.style.background = 'transparent';
-                      el.style.color      = isTopInner ? '#1A1A1A' : 'rgba(255,255,255,0.88)';
-                    }
-                  }}
+                  key={href}
+                  to={href}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    isActive(href)
+                      ? 'text-[#1A5C2A] bg-green-50'
+                      : 'text-gray-700 hover:text-[#1A5C2A] hover:bg-gray-50'
+                  }`}
                 >
                   {label}
                 </Link>
-              );
-            })}
+              ))}
+            </nav>
+
+            {/* DROITE DESKTOP : Téléphone + CTA */}
+            <div className="hidden md:flex items-center gap-3">
+              <a
+                href={`tel:${siteConfig.phone}`}
+                aria-label={`Appeler AYMOBILITY au ${siteConfig.phoneDisplay}`}
+                className="flex items-center gap-2 text-sm font-semibold text-[#1A5C2A] border-2 border-[#1A5C2A] px-4 py-2 rounded-full hover:bg-[#1A5C2A] hover:text-white transition-all duration-200"
+              >
+                <Phone size={15} aria-hidden="true" />
+                {siteConfig.phoneDisplay}
+              </a>
+              <Link
+                to="/contact"
+                className="bg-[#1A5C2A] text-white text-sm font-semibold px-5 py-2 rounded-full hover:bg-[#154d23] transition-colors"
+              >
+                Devis gratuit
+              </Link>
+            </div>
+
+            {/* DROITE MOBILE : Icône téléphone + Hamburger */}
+            <div className="flex md:hidden items-center gap-2">
+              <a
+                href={`tel:${siteConfig.phone}`}
+                aria-label={`Appeler AYMOBILITY au ${siteConfig.phoneDisplay}`}
+                className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-[#1A5C2A] text-[#1A5C2A] hover:bg-green-50 transition-colors"
+              >
+                <Phone size={18} aria-hidden="true" />
+              </a>
+              <button
+                onClick={() => setIsOpen(!isOpen)}
+                aria-label={isOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+                aria-expanded={isOpen}
+                aria-controls="mobile-menu"
+                className="flex items-center justify-center w-10 h-10 rounded-full border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {isOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+              </button>
+            </div>
+
           </div>
-
-          {/* Mobile spacer */}
-          <div className="flex-1 md:hidden" />
-
-          {/* CTA — phone number */}
-          <a
-            href={`tel:${siteConfig.phone}`}
-            aria-label={`Appeler AYMOBILITY au ${siteConfig.phoneDisplay}`}
-            style={ctaStyle}
-            onMouseEnter={e => {
-              const el = e.currentTarget as HTMLAnchorElement;
-              el.style.background = isPill ? '#F0FAF4' : isTopInner ? '#E8F5EE' : 'rgba(255,255,255,0.15)';
-            }}
-            onMouseLeave={e => {
-              const el = e.currentTarget as HTMLAnchorElement;
-              el.style.background = isPill ? '#FFFFFF' : 'transparent';
-            }}
-          >
-            {siteConfig.phoneDisplay}
-          </a>
-
         </div>
-      </nav>
+
+        {/* MENU MOBILE DÉROULANT */}
+        {isOpen && (
+          <div
+            id="mobile-menu"
+            className="md:hidden bg-white border-t border-gray-100 shadow-xl"
+          >
+            <nav className="flex flex-col px-4 py-3 gap-1" aria-label="Menu mobile">
+              {NAV_LINKS.map(({ label, href }) => (
+                <Link
+                  key={href}
+                  to={href}
+                  onClick={() => setIsOpen(false)}
+                  className={`px-4 py-3.5 rounded-xl text-base font-medium transition-colors ${
+                    isActive(href)
+                      ? 'text-[#1A5C2A] bg-green-50 font-semibold'
+                      : 'text-gray-800 hover:bg-gray-50'
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
+
+              {/* CTA mobile */}
+              <div className="mt-3 pt-3 border-t border-gray-100 flex flex-col gap-2">
+                <Link
+                  to="/contact"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-center bg-[#1A5C2A] text-white py-3.5 px-4 rounded-full font-semibold text-base hover:bg-[#154d23] transition-colors"
+                >
+                  Demander un devis gratuit
+                </Link>
+                <a
+                  href={`tel:${siteConfig.phone}`}
+                  className="w-full text-center py-3.5 px-4 rounded-full font-semibold text-base border-2 border-[#1A5C2A] text-[#1A5C2A] hover:bg-green-50 transition-colors"
+                >
+                  📞 {siteConfig.phoneDisplay}
+                </a>
+              </div>
+            </nav>
+          </div>
+        )}
+      </header>
     </>
   );
 }

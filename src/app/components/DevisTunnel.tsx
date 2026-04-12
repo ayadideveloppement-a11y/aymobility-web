@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import React from 'react';
+import { useEmailForm } from '../../hooks/useEmailForm';
+import { FormSuccess } from './forms/FormSuccess';
+import { FormError } from './forms/FormError';
 
 // ─── Palette AYMOBILITY ───────────────────────────────────────────────────────
 const GREEN      = '#1B5E38';
@@ -247,7 +250,7 @@ export function DevisTunnel({ withFormulaStep = false, initialFormule }: DevisTu
   const [vehicule, setVehicule] = useState('');
   const [contact, setContact]   = useState<ContactForm>(EMPTY);
   const [errors, setErrors]     = useState<Partial<ContactForm>>({});
-  const [status, setStatus]     = useState<'idle' | 'loading' | 'success'>('idle');
+  const { status, numeroDemande, sendEmails, reset } = useEmailForm();
 
   // ── Progression ────────────────────────────────────────────────────────────
   const PCT   = withFormulaStep ? [25, 50, 75, 100] : [0, 33, 66, 100];
@@ -275,64 +278,30 @@ export function DevisTunnel({ withFormulaStep = false, initialFormule }: DevisTu
 
   const handleSubmit = async () => {
     if (!validate()) return;
-    setStatus('loading');
-    const payload = {
-      name: contact.nom,
-      email: contact.email,
-      phone: contact.telephone,
-      message: [
-        withFormulaStep && formule ? `Formule : ${formuleName}` : '',
-        `Type d'installation : ${siteType}`,
-        `Véhicule électrique : ${vehicule}`,
-        `Code postal : ${contact.codePostal}`,
-      ].filter(Boolean).join('\n'),
-    };
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      console.log('[DevisTunnel] soumis :', payload);
-    }
-    setStatus('success');
+
+    await sendEmails({
+      type_demande: 'Installation IRVE',
+      client_nom:       contact.nom,
+      client_email:     contact.email,
+      client_telephone: contact.telephone,
+      code_postal:      contact.codePostal,
+      details: [
+        `Type installation : ${siteType}`,
+        `Vehicule : ${vehicule}`,
+        withFormulaStep && formuleName ? `Formule : ${formuleName}` : '',
+      ].filter(Boolean).join(' | '),
+      forfait: formuleName || 'Non applicable',
+    });
   };
 
   // ── Confirmation ────────────────────────────────────────────────────────────
   if (status === 'success') {
-    return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4 }}
-        style={{
-          background: CARD_BG, border: `1.5px solid ${BORDER}`, borderRadius: 16,
-          padding: 'clamp(32px, 6vw, 52px)', textAlign: 'center',
-          boxShadow: '0 2px 12px rgba(27,94,56,0.07)',
-        }}
-      >
-        <div style={{
-          width: 60, height: 60, background: GREEN, borderRadius: '50%',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px',
-        }}>
-          <svg width="26" height="26" fill="none" stroke="#fff" strokeWidth="2.5" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h3 style={{
-          fontFamily: 'Bricolage Grotesque, sans-serif',
-          fontSize: 'clamp(1.25rem, 3vw, 1.55rem)',
-          fontWeight: 900, color: TEXT, marginBottom: 10,
-        }}>
-          Merci pour votre demande de devis.
-        </h3>
-        <p style={{ color: '#6B7C74', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>
-          Un conseiller AYMOBILITY vous contacte sous 24h.
-        </p>
-      </motion.div>
-    );
+    return <FormSuccess numeroDemande={numeroDemande} onReset={reset} />;
+  }
+
+  // ── Erreur ──────────────────────────────────────────────────────────────────
+  if (status === 'error') {
+    return <FormError onRetry={reset} />;
   }
 
   // ── Tunnel ──────────────────────────────────────────────────────────────────

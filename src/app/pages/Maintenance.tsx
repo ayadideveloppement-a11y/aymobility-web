@@ -112,19 +112,24 @@ export default function Maintenance() {
             Une borne en panne, c'est une voiture qui ne charge pas. Protégez votre investissement avec nos contrats de maintenance sur mesure.
           </p>
           <div className="flex flex-wrap gap-4 mb-8">
-            <Link
-              to="/contact"
+            <button
+              onClick={() => {
+                document.getElementById('formulaire-maintenance')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
               className="inline-flex items-center gap-2 bg-[#1A5C2A] text-white px-8 py-4 rounded-full font-bold text-sm hover:bg-[#227337] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
             >
               Demander un contrat
-            </Link>
-            <Link
-              to="/contact"
+            </button>
+            <a
+              href={`https://wa.me/33758704218?text=${encodeURIComponent("Bonjour AYMOBILITY, j'ai une borne en panne et j'ai besoin d'une intervention urgente. Pouvez-vous intervenir rapidement ?")}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 border-2 border-[#F97316] text-[#F97316] px-8 py-4 rounded-full font-bold text-sm hover:bg-[#F97316] hover:text-white transition-all duration-300"
             >
               <Phone className="w-4 h-4" />
               Dépannage urgent
-            </Link>
+            </a>
           </div>
           <div className="flex flex-wrap gap-6 text-sm text-gray-600">
             <div className="flex items-center gap-2">
