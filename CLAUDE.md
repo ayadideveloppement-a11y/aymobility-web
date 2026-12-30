@@ -7,11 +7,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm run dev       # Start Vite dev server (http://localhost:5173)
 npm run build     # Production build → dist/
+npm test          # Tests du mapping formulaires → backend (node --test, Node ≥ 22.18)
 ```
 
 For the backend API endpoint locally, use `vercel dev` (requires Vercel CLI: `npm i -g vercel`). The `npm run dev` command alone won't execute `api/contact.ts`.
 
-There are no tests or linting scripts configured.
+No linting configured. Forms send to the shared Firebase backend (`submitRequest`) when `VITE_SUBMIT_REQUEST_URL` is set, with EmailJS as fallback — see `BACKEND-COMMUN.md`.
 
 ## Architecture
 
