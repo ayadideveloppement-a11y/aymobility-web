@@ -9,7 +9,7 @@ const GREEN = '#1B5E38'
 
 export function FormError({ onRetry }: Props) {
   return (
-    <div style={{
+    <div role="alert" style={{
       background: '#FFFFFF',
       border: '1.5px solid #E2E8E4',
       borderRadius: 16,
@@ -17,7 +17,7 @@ export function FormError({ onRetry }: Props) {
       textAlign: 'center',
       boxShadow: '0 2px 12px rgba(27,94,56,0.07)',
     }}>
-      <div style={{ fontSize: 48, marginBottom: 16 }}>❌</div>
+      <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 16 }}>❌</div>
       <h3 style={{
         fontFamily: 'Bricolage Grotesque, sans-serif',
         fontSize: '1.1rem', fontWeight: 900, color: '#DC2626', marginBottom: 8,
@@ -50,6 +50,7 @@ export function FormError({ onRetry }: Props) {
         </a>
       </div>
       <button
+        type="button"
         onClick={onRetry}
         style={{
           background: 'transparent', border: 'none',

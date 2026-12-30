@@ -4,13 +4,15 @@ import { siteConfig } from '../../../config/site.config'
 interface Props {
   numeroDemande: string
   onReset: () => void
+  /** Information complémentaire (ex. demande passée par le repli e-mail). */
+  notice?: string
 }
 
 const GREEN = '#1B5E38'
 
-export function FormSuccess({ numeroDemande, onReset }: Props) {
+export function FormSuccess({ numeroDemande, onReset, notice }: Props) {
   return (
-    <div style={{
+    <div role="status" aria-live="polite" style={{
       background: '#FFFFFF',
       border: '1.5px solid #E2E8E4',
       borderRadius: 16,
@@ -39,6 +41,15 @@ export function FormSuccess({ numeroDemande, onReset }: Props) {
       <p style={{ color: '#6B7C74', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 24 }}>
         Nous vous contactons sous <strong>24h ouvrées</strong>.
       </p>
+
+      {notice && (
+        <p style={{
+          color: '#6B7C74', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: 20,
+          background: '#F5F7F6', borderRadius: 10, padding: '10px 14px',
+        }}>
+          {notice}
+        </p>
+      )}
 
       <div style={{
         background: '#E8F5EE', border: '2px solid #A8D5B5',
@@ -75,6 +86,7 @@ export function FormSuccess({ numeroDemande, onReset }: Props) {
           💬 WhatsApp
         </a>
         <button
+          type="button"
           onClick={onReset}
           style={{
             border: `2px solid ${GREEN}`, color: GREEN, background: 'transparent',

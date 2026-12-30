@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import React from 'react';
 import { useEmailForm } from '../../hooks/useEmailForm';
 import { FormSuccess } from './forms/FormSuccess';
 import { FormError } from './forms/FormError';
+import { Honeypot } from './forms/Honeypot';
 
 // ─── Palette ─────────────────────────────────────────────────────────────────
 const G      = '#1B5E38';
@@ -140,21 +141,28 @@ function StepRadio({ question, options, value, onChange, error }: {
 }
 
 // ─── Champ texte ─────────────────────────────────────────────────────────────
-function Field({ label, placeholder, value, onChange, type = 'text', error }: {
+function Field({ label, placeholder, value, onChange, type = 'text', error, autoComplete, inputMode }: {
   label: string; placeholder: string; value: string;
   onChange: (v: string) => void; type?: string; error?: string;
+  autoComplete?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
 }) {
   const [focused, setFocused] = useState(false);
+  const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div>
-      <label style={{
+      <label htmlFor={id} style={{
         display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#6B7C74',
         textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6, fontFamily: 'inherit',
       }}>
         {label}
       </label>
       <input
-        type={type} placeholder={placeholder} value={value}
+        id={id} type={type} placeholder={placeholder} value={value}
+        autoComplete={autoComplete} inputMode={inputMode}
+        aria-required="true"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         onChange={e => onChange(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -167,7 +175,7 @@ function Field({ label, placeholder, value, onChange, type = 'text', error }: {
         }}
       />
       {error && (
-        <span style={{ fontSize: '0.72rem', color: ERR, marginTop: 4, display: 'block' }}>
+        <span id={errorId} role="alert" style={{ fontSize: '0.72rem', color: ERR, marginTop: 4, display: 'block' }}>
           {error}
         </span>
       )}
@@ -252,7 +260,8 @@ export function MaintenanceTunnel({ initialFormule }: MaintenanceTunnelProps) {
   const [radioErr, setRadioErr] = useState('');
   const [contact, setContact]   = useState<ContactData>(EMPTY_CONTACT);
   const [contactErr, setContactErr] = useState<Partial<ContactData>>({});
-  const { status, numeroDemande, sendEmails, reset } = useEmailForm();
+  const { status, numeroDemande, notice, submitDemande, reset } = useEmailForm();
+  const [honeypot, setHoneypot] = useState('');
 
   // Formule affichée (depuis prop)
   const formuleName = initialFormule
@@ -302,26 +311,49 @@ export function MaintenanceTunnel({ initialFormule }: MaintenanceTunnelProps) {
   const handleSubmit = async () => {
     if (!validateContact()) return;
 
-    await sendEmails({
-      type_demande:     'Maintenance IRVE',
-      client_nom:       contact.nom,
-      client_email:     contact.email,
-      client_telephone: contact.telephone,
-      code_postal:      contact.codePostal,
-      details: [
-        answers[1] ? `Type de site : ${answers[1]}`   : '',
-        answers[2] ? `Nb bornes : ${answers[2]}`      : '',
-        answers[3] ? `Marque : ${answers[3]}`         : '',
-        answers[4] ? `Contrat : ${answers[4]}`        : '',
-        answers[5] ? `Urgence : ${answers[5]}`        : '',
-      ].filter(Boolean).join(' | '),
-      forfait: formuleName ?? 'Non applicable',
+    const resume = [
+      answers[1] ? `Type de site : ${answers[1]}`   : '',
+      answers[2] ? `Nb bornes : ${answers[2]}`      : '',
+      answers[3] ? `Marque : ${answers[3]}`         : '',
+      answers[4] ? `Contrat : ${answers[4]}`        : '',
+      answers[5] ? `Urgence : ${answers[5]}`        : '',
+    ].filter(Boolean).join(' | ');
+
+    await submitDemande({
+      honeypot,
+      email: {
+        type_demande:     'Maintenance IRVE',
+        client_nom:       contact.nom,
+        client_email:     contact.email,
+        client_telephone: contact.telephone,
+        code_postal:      contact.codePostal,
+        details:          resume,
+        forfait: formuleName ?? 'Non applicable',
+      },
+      backend: {
+        type:       'devis',
+        nom:        contact.nom,
+        telephone:  contact.telephone,
+        email:      contact.email,
+        codePostal: contact.codePostal,
+        message:    resume,
+        details: {
+          demande:       'Maintenance IRVE',
+          code_postal:   contact.codePostal,
+          formule:       formuleName ?? undefined,
+          type_site:     answers[1],
+          nombre_bornes: answers[2],
+          marque_bornes: answers[3],
+          contrat:       answers[4],
+          urgence:       answers[5],
+        },
+      },
     });
   };
 
   // ── Confirmation ──────────────────────────────────────────────────────────
   if (status === 'success') {
-    return <FormSuccess numeroDemande={numeroDemande} onReset={reset} />;
+    return <FormSuccess numeroDemande={numeroDemande} notice={notice} onReset={reset} />;
   }
 
   // ── Erreur ────────────────────────────────────────────────────────────────
@@ -395,17 +427,19 @@ export function MaintenanceTunnel({ initialFormule }: MaintenanceTunnelProps) {
               Vos coordonnées
             </h2>
 
+            <Honeypot value={honeypot} onChange={setHoneypot} />
+
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div style={{ gridColumn: '1 / -1' }}>
-                <Field label="Nom Prénom *" placeholder="Jean Dupont"
+                <Field label="Nom Prénom *" placeholder="Jean Dupont" autoComplete="name"
                   value={contact.nom} onChange={set('nom')} error={contactErr.nom} />
               </div>
-              <Field label="Code postal *" placeholder="69001"
+              <Field label="Code postal *" placeholder="69001" autoComplete="postal-code" inputMode="numeric"
                 value={contact.codePostal} onChange={set('codePostal')} error={contactErr.codePostal} />
-              <Field label="Téléphone *" placeholder="06 12 34 56 78"
+              <Field label="Téléphone *" placeholder="06 12 34 56 78" autoComplete="tel"
                 value={contact.telephone} onChange={set('telephone')} type="tel" error={contactErr.telephone} />
               <div style={{ gridColumn: '1 / -1' }}>
-                <Field label="Email *" placeholder="jean@exemple.fr"
+                <Field label="Email *" placeholder="jean@exemple.fr" autoComplete="email"
                   value={contact.email} onChange={set('email')} type="email" error={contactErr.email} />
               </div>
             </div>
