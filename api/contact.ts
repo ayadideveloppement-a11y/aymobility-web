@@ -13,7 +13,7 @@ import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const NOTIFY_EMAIL = 'ayadideveloppement@gmail.com';
-const FROM_EMAIL   = 'AYMOBILITY <noreply@aymobility.fr>';
+const FROM_EMAIL   = 'AYMOBILITY <noreply@aymobility.com>';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -61,7 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           <p>En cas d'urgence, vous pouvez nous joindre directement :</p>
           <p>
             📞 <a href="tel:+33758704218">+33 7 58 70 42 18</a><br/>
-            📧 <a href="mailto:contact@aymobility.fr">contact@aymobility.fr</a>
+            📧 <a href="mailto:contact@aymobility.com">contact@aymobility.com</a>
           </p>
           <p style="margin-top:24px;color:#666;font-size:14px;">
             — L'équipe AYMOBILITY<br/>

@@ -105,8 +105,8 @@ export function useEmailForm() {
    * Envoi d'une demande :
    * 1. anti-spam (champ piège, délai minimal) : un robot voit un succès, rien n'est envoyé ;
    * 2. si VITE_SUBMIT_REQUEST_URL est défini : backend commun (submitRequest). En cas de
-   *    succès, seul l'e-mail de confirmation client part encore par EmailJS (le backend
-   *    n'en envoie pas) ; pas de notification admin en double ;
+   *    succès, rien ne part par EmailJS : le backend envoie l'alerte admin et la
+   *    confirmation client (pas de doublon) ;
    * 3. sinon, ou si le backend échoue : envoi actuel par EmailJS (admin + client).
    */
   const submitDemande = async ({ email, backend, honeypot }: DemandeParams) => {
@@ -126,13 +126,7 @@ export function useEmailForm() {
         attempted = true
         const result = await submitRequest(payload)
         if (result.ok) {
-          // Confirmation client : non bloquante, la demande est déjà enregistrée.
-          emailjs.send(
-            SERVICE_ID,
-            TMPL_CLIENT,
-            { ...templateParams(email, result.ref), to_email: email.client_email },
-            PUBLIC_KEY,
-          ).catch(error => console.error('EmailJS confirmation error:', error))
+          // Le backend envoie lui-même l'alerte admin et la confirmation client (Resend).
           setNumeroDemande(result.ref)
           setStatus('success')
           return

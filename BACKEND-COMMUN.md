@@ -53,7 +53,7 @@ et le contrat n'a pas de champ prévu pour (toute clé inconnue est refusée) : 
 
 1. **Anti-spam** : si le champ piège est rempli, ou si l'envoi arrive moins de 3 s après l'affichage du tunnel, un succès est affiché et rien n'est envoyé. Ce contrôle s'applique aussi quand le backend n'est pas configuré. Un humain ne remplit pas le piège, et un tunnel de 4 à 6 étapes prend plus de 3 s.
 2. **Backend** (seulement si `VITE_SUBMIT_REQUEST_URL` est défini et si le téléphone est français) :
-   en cas de succès, le numéro affiché est la référence du backend. **Seul l'e-mail de confirmation client** part encore par EmailJS, car le backend n'en envoie pas. L'e-mail admin n'est pas envoyé, pour éviter un doublon.
+   en cas de succès, le numéro affiché est la référence du backend. Rien ne part par EmailJS : le backend (mailer H2, Resend) envoie l'alerte admin à contact@aymobility.com et la confirmation au client s'il a laissé son e-mail. Référence affichée : `AYM-AAAA-NNNNNN`.
 3. **Repli** : sur toute erreur (réseau, délai, 400, 403, 429, 5xx) ou un téléphone non français, l'envoi EmailJS actuel est fait (admin + client).
    L'utilisateur voit le succès avec la mention « Notre service principal est momentanément indisponible : votre demande nous a été transmise par e-mail. »
    Le repli couvre aussi les erreurs 400, 403 et 429, et pas seulement le réseau et les 5xx : sinon la demande serait perdue.
@@ -84,7 +84,7 @@ npm test
 
 ## Points à vérifier au déploiement
 
-- **Domaine** : `site.config.ts` indique `url: "https://aymobility.fr"`, mais le backend n'autorise que `aymobility.com` / `www.aymobility.com`.
+- **Domaine** : réglé, le site utilise `aymobility.com` partout (site.config, balises SEO, sitemap, robots). Le backend accepte `aymobility.com` et `www.aymobility.com`.
   Si le site est servi sur `.fr`, toutes les demandes partiront en repli : il faut ajouter le domaine dans `origins` (`requests.js`).
 - **Notification admin** : `onLeadCreated` n'envoie pas de push quand `statut` est présent, ce qui est le cas des demandes H1 (« gérées par le mailer », absent de la branche).
   Avant d'activer la variable, il faut vérifier que la console ou le mailer prévient bien l'équipe. Sinon, plus aucun e-mail admin n'arrivera pour les demandes enregistrées.

@@ -5,6 +5,7 @@ import { Wrench, Shield, Clock, CheckCircle, AlertTriangle, Settings, Phone, Zap
 import { Link } from 'react-router';
 import React from 'react';
 import { MaintenanceTunnel } from '../components/MaintenanceTunnel';
+import { siteConfig } from '../../config/site.config';
 
 const services = [
   {
@@ -122,7 +123,7 @@ export default function Maintenance() {
               Demander un contrat
             </button>
             <a
-              href={`https://wa.me/33758704218?text=${encodeURIComponent("Bonjour AYMOBILITY, j'ai une borne en panne et j'ai besoin d'une intervention urgente. Pouvez-vous intervenir rapidement ?")}`}
+              href={`https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent("Bonjour AYMOBILITY, j'ai une borne en panne et j'ai besoin d'une intervention urgente. Pouvez-vous intervenir rapidement ?")}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 border-2 border-[#F97316] text-[#F97316] px-8 py-4 rounded-full font-bold text-sm hover:bg-[#F97316] hover:text-white transition-all duration-300"

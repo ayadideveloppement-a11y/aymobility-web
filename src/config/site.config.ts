@@ -1,13 +1,13 @@
 export const siteConfig = {
   name: "AYMOBILITY",
-  url: "https://aymobility.fr",
+  url: "https://aymobility.com",
 
   // Coordonnées
   phone: "+33758704218",
   phoneDisplay: "+33 7 58 70 42 18",
   whatsapp: "33758704218",
-  email: "ayadideveloppement@gmail.com",
-  emailNotification: "ayadideveloppement@gmail.com", // destinataire interne des formulaires
+  email: "contact@aymobility.com",
+  emailNotification: "contact@aymobility.com", // destinataire interne des formulaires
 
   // Géographie
   zone: "France",
